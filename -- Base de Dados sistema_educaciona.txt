@@ -1,0 +1,293 @@
+-- Base de Dados: sistema_educacional
+CREATE DATABASE IF NOT EXISTS sistema_educacional CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE sistema_educacional;
+
+-- Tabela de Utilizadores
+CREATE TABLE usuarios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(255) NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    senha VARCHAR(255) NOT NULL,
+    tipo ENUM('admin', 'docente', 'aluno') NOT NULL,
+    foto_perfil VARCHAR(255) DEFAULT NULL,
+    bio TEXT DEFAULT NULL,
+    criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    ativo BOOLEAN DEFAULT TRUE,
+    INDEX idx_email (email),
+    INDEX idx_tipo (tipo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Cadeiras/Disciplinas
+CREATE TABLE cadeiras (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(255) NOT NULL,
+    descricao TEXT,
+    codigo VARCHAR(50) UNIQUE NOT NULL,
+    semestre INT NOT NULL,
+    carga_horaria INT DEFAULT 0,
+    modo ENUM('auxiliar', 'principal') DEFAULT 'principal',
+    nota_minima_aprovacao DECIMAL(4,2) DEFAULT 10.00,
+    criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    ativo BOOLEAN DEFAULT TRUE,
+    INDEX idx_codigo (codigo),
+    INDEX idx_semestre (semestre)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Associação Docente-Cadeira
+CREATE TABLE docente_cadeira (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    docente_id INT NOT NULL,
+    cadeira_id INT NOT NULL,
+    criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (docente_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    FOREIGN KEY (cadeira_id) REFERENCES cadeiras(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_docente_cadeira (docente_id, cadeira_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Matrículas (Aluno-Cadeira-Docente)
+CREATE TABLE matriculas (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    aluno_id INT NOT NULL,
+    cadeira_id INT NOT NULL,
+    docente_id INT NOT NULL,
+    data_matricula TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    progresso INT DEFAULT 0,
+    nota_final DECIMAL(4,2) DEFAULT NULL,
+    status ENUM('em_andamento', 'aprovado', 'reprovado') DEFAULT 'em_andamento',
+    certificado_gerado BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (aluno_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    FOREIGN KEY (cadeira_id) REFERENCES cadeiras(id) ON DELETE CASCADE,
+    FOREIGN KEY (docente_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_matricula (aluno_id, cadeira_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Aulas
+CREATE TABLE aulas (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    cadeira_id INT NOT NULL,
+    titulo VARCHAR(255) NOT NULL,
+    descricao TEXT,
+    video_url VARCHAR(500) NOT NULL,
+    duracao INT DEFAULT 0,
+    ordem INT NOT NULL,
+    permite_download BOOLEAN DEFAULT TRUE,
+    criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (cadeira_id) REFERENCES cadeiras(id) ON DELETE CASCADE,
+    INDEX idx_cadeira_ordem (cadeira_id, ordem)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Anexos das Aulas
+CREATE TABLE anexos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    aula_id INT NOT NULL,
+    nome_arquivo VARCHAR(255) NOT NULL,
+    caminho_arquivo VARCHAR(500) NOT NULL,
+    tipo_arquivo VARCHAR(100),
+    tamanho_kb INT DEFAULT 0,
+    descricao TEXT,
+    criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (aula_id) REFERENCES aulas(id) ON DELETE CASCADE,
+    INDEX idx_aula (aula_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Progresso do Aluno
+CREATE TABLE progresso_aluno (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    aluno_id INT NOT NULL,
+    aula_id INT NOT NULL,
+    concluido BOOLEAN DEFAULT FALSE,
+    data_conclusao TIMESTAMP NULL,
+    tempo_assistido INT DEFAULT 0,
+    FOREIGN KEY (aluno_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    FOREIGN KEY (aula_id) REFERENCES aulas(id) ON DELETE CASCADE,
+    UNIQUE KEY unique_progresso (aluno_id, aula_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Comentários nas Vídeo-Aulas
+CREATE TABLE comentarios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    aula_id INT NOT NULL,
+    usuario_id INT NOT NULL,
+    comentario TEXT NOT NULL,
+    comentario_pai_id INT DEFAULT NULL,
+    criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    editado BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (aula_id) REFERENCES aulas(id) ON DELETE CASCADE,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    FOREIGN KEY (comentario_pai_id) REFERENCES comentarios(id) ON DELETE CASCADE,
+    INDEX idx_aula (aula_id),
+    INDEX idx_usuario (usuario_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Chat (Aluno-Docente)
+CREATE TABLE mensagens_chat (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    remetente_id INT NOT NULL,
+    destinatario_id INT NOT NULL,
+    cadeira_id INT DEFAULT NULL,
+    mensagem TEXT NOT NULL,
+    lida BOOLEAN DEFAULT FALSE,
+    enviado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (remetente_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    FOREIGN KEY (destinatario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    FOREIGN KEY (cadeira_id) REFERENCES cadeiras(id) ON DELETE SET NULL,
+    INDEX idx_remetente (remetente_id),
+    INDEX idx_destinatario (destinatario_id),
+    INDEX idx_enviado (enviado_em)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Questionários
+CREATE TABLE questionarios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    aula_id INT NOT NULL,
+    titulo VARCHAR(255) NOT NULL,
+    descricao TEXT,
+    tempo_limite INT DEFAULT 0,
+    nota_minima DECIMAL(4,2) DEFAULT 5.00,
+    tentativas_permitidas INT DEFAULT 1,
+    criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (aula_id) REFERENCES aulas(id) ON DELETE CASCADE,
+    INDEX idx_aula (aula_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Questões
+CREATE TABLE questoes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    questionario_id INT NOT NULL,
+    pergunta TEXT NOT NULL,
+    tipo ENUM('multipla_escolha', 'verdadeiro_falso', 'dissertativa') DEFAULT 'multipla_escolha',
+    pontos DECIMAL(4,2) DEFAULT 1.00,
+    ordem INT NOT NULL,
+    FOREIGN KEY (questionario_id) REFERENCES questionarios(id) ON DELETE CASCADE,
+    INDEX idx_questionario (questionario_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Opções de Resposta
+CREATE TABLE opcoes_resposta (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    questao_id INT NOT NULL,
+    texto_opcao TEXT NOT NULL,
+    correta BOOLEAN DEFAULT FALSE,
+    ordem INT NOT NULL,
+    FOREIGN KEY (questao_id) REFERENCES questoes(id) ON DELETE CASCADE,
+    INDEX idx_questao (questao_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Respostas dos Alunos
+CREATE TABLE respostas_aluno (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    aluno_id INT NOT NULL,
+    questao_id INT NOT NULL,
+    opcao_id INT DEFAULT NULL,
+    resposta_texto TEXT DEFAULT NULL,
+    pontos_obtidos DECIMAL(4,2) DEFAULT 0.00,
+    data_resposta TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (aluno_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    FOREIGN KEY (questao_id) REFERENCES questoes(id) ON DELETE CASCADE,
+    FOREIGN KEY (opcao_id) REFERENCES opcoes_resposta(id) ON DELETE SET NULL,
+    INDEX idx_aluno_questao (aluno_id, questao_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Tentativas de Questionário
+CREATE TABLE tentativas_questionario (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    aluno_id INT NOT NULL,
+    questionario_id INT NOT NULL,
+    nota DECIMAL(4,2) DEFAULT 0.00,
+    data_inicio TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    data_conclusao TIMESTAMP NULL,
+    tentativa_numero INT DEFAULT 1,
+    aprovado BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (aluno_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    FOREIGN KEY (questionario_id) REFERENCES questionarios(id) ON DELETE CASCADE,
+    INDEX idx_aluno_questionario (aluno_id, questionario_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Exames Finais
+CREATE TABLE exames (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    cadeira_id INT NOT NULL,
+    titulo VARCHAR(255) NOT NULL,
+    descricao TEXT,
+    tempo_limite INT DEFAULT 120,
+    nota_minima DECIMAL(4,2) DEFAULT 10.00,
+    tentativas_permitidas INT DEFAULT 2,
+    data_disponivel TIMESTAMP NULL,
+    data_limite TIMESTAMP NULL,
+    criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (cadeira_id) REFERENCES cadeiras(id) ON DELETE CASCADE,
+    INDEX idx_cadeira (cadeira_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Questões do Exame
+CREATE TABLE questoes_exame (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    exame_id INT NOT NULL,
+    pergunta TEXT NOT NULL,
+    tipo ENUM('multipla_escolha', 'verdadeiro_falso', 'dissertativa') DEFAULT 'multipla_escolha',
+    pontos DECIMAL(4,2) DEFAULT 1.00,
+    ordem INT NOT NULL,
+    FOREIGN KEY (exame_id) REFERENCES exames(id) ON DELETE CASCADE,
+    INDEX idx_exame (exame_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Opções de Resposta do Exame
+CREATE TABLE opcoes_exame (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    questao_exame_id INT NOT NULL,
+    texto_opcao TEXT NOT NULL,
+    correta BOOLEAN DEFAULT FALSE,
+    ordem INT NOT NULL,
+    FOREIGN KEY (questao_exame_id) REFERENCES questoes_exame(id) ON DELETE CASCADE,
+    INDEX idx_questao (questao_exame_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Tentativas de Exame
+CREATE TABLE tentativas_exame (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    aluno_id INT NOT NULL,
+    exame_id INT NOT NULL,
+    nota DECIMAL(4,2) DEFAULT 0.00,
+    data_inicio TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    data_conclusao TIMESTAMP NULL,
+    tentativa_numero INT DEFAULT 1,
+    aprovado BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (aluno_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    FOREIGN KEY (exame_id) REFERENCES exames(id) ON DELETE CASCADE,
+    INDEX idx_aluno_exame (aluno_id, exame_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Certificados
+CREATE TABLE certificados (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    aluno_id INT NOT NULL,
+    cadeira_id INT NOT NULL,
+    matricula_id INT NOT NULL,
+    codigo_certificado VARCHAR(100) UNIQUE NOT NULL,
+    nota_final DECIMAL(4,2) NOT NULL,
+    caminho_pdf VARCHAR(500),
+    data_emissao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (aluno_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    FOREIGN KEY (cadeira_id) REFERENCES cadeiras(id) ON DELETE CASCADE,
+    FOREIGN KEY (matricula_id) REFERENCES matriculas(id) ON DELETE CASCADE,
+    INDEX idx_aluno (aluno_id),
+    INDEX idx_codigo (codigo_certificado)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Tabela de Downloads de Anexos
+CREATE TABLE downloads_anexos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    aluno_id INT NOT NULL,
+    anexo_id INT NOT NULL,
+    data_download TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (aluno_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    FOREIGN KEY (anexo_id) REFERENCES anexos(id) ON DELETE CASCADE,
+    INDEX idx_aluno_anexo (aluno_id, anexo_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Inserir usuário administrador padrão
+-- Senha: admin123 (alterar após primeiro login)
+INSERT INTO usuarios (nome, email, senha, tipo) VALUES 
+('Administrador', 'admin@sistema.edu', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin');
