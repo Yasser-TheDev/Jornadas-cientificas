@@ -10,9 +10,19 @@ $themeColor = getThemeColor($userType);
 // Buscar contatos (docentes ou alunos dependendo do perfil)
 $contatos = [];
 if (isAluno()) {
+    // Buscar chatbot primeiro (apenas para alunos)
+    $stmtBot = $db->prepare("
+        SELECT id, nome, email, foto_perfil, 0 as nao_lidas, 'chatbot' as tipo
+        FROM usuarios 
+        WHERE tipo = 'chatbot' AND ativo = 1
+        LIMIT 1
+    ");
+    $stmtBot->execute();
+    $chatbot = $stmtBot->fetch();
+    
     // Aluno vê seus docentes
     $stmt = $db->prepare("
-        SELECT DISTINCT u.id, u.nome, u.email, u.foto_perfil,
+        SELECT DISTINCT u.id, u.nome, u.email, u.foto_perfil, u.tipo,
                (SELECT COUNT(*) FROM mensagens_chat 
                 WHERE remetente_id = u.id AND destinatario_id = ? AND lida = 0) as nao_lidas
         FROM usuarios u
@@ -22,10 +32,15 @@ if (isAluno()) {
     ");
     $stmt->execute([$userId, $userId]);
     $contatos = $stmt->fetchAll();
+    
+    // Adicionar chatbot no início da lista
+    if ($chatbot) {
+        array_unshift($contatos, $chatbot);
+    }
 } elseif (isDocente()) {
     // Docente vê seus alunos
     $stmt = $db->prepare("
-        SELECT DISTINCT u.id, u.nome, u.email, u.foto_perfil,
+        SELECT DISTINCT u.id, u.nome, u.email, u.foto_perfil, u.tipo,
                (SELECT COUNT(*) FROM mensagens_chat 
                 WHERE remetente_id = u.id AND destinatario_id = ? AND lida = 0) as nao_lidas
         FROM usuarios u
@@ -204,6 +219,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         .contact-item.active {
             background: <?php echo $themeColor; ?>15;
             border-left: 4px solid <?php echo $themeColor; ?>;
+        }
+        
+        /* Estilos especiais para chatbot */
+        .contact-item.chatbot {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-left: 4px solid #ffd700;
+            margin-bottom: 10px;
+        }
+        
+        .contact-item.chatbot:hover {
+            background: linear-gradient(135deg, #5568d3 0%, #6a3f8f 100%);
+            transform: scale(1.02);
+        }
+        
+        .contact-item.chatbot .contact-avatar {
+            background: rgba(255,255,255,0.3);
+            font-size: 24px;
+            border: 2px solid rgba(255,255,255,0.5);
+        }
+        
+        .contact-item.chatbot .contact-name,
+        .contact-item.chatbot .contact-email {
+            color: white;
+        }
+        
+        .contact-item.chatbot.active {
+            background: linear-gradient(135deg, #4a5bc7 0%, #5a3478 100%);
+            border-left: 4px solid #ffd700;
         }
         
         .contact-avatar {
@@ -416,6 +460,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             font-size: 80px;
         }
         
+        /* Indicador de digitando */
+        .message-bubble.typing {
+            background: #e0e0e0;
+            padding: 15px 20px;
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+        
+        .message-bubble.typing span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #95a5a6;
+            animation: typing 1.4s infinite;
+        }
+        
+        .message-bubble.typing span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .message-bubble.typing span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+                opacity: 0.7;
+            }
+            30% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+        
         @media (max-width: 768px) {
             .chat-container {
                 grid-template-columns: 1fr;
@@ -449,9 +529,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             <div class="contacts-list">
                 <?php if (count($contatos) > 0): ?>
                     <?php foreach ($contatos as $contato): ?>
+                        <?php 
+                        $isChatbot = isset($contato['tipo']) && $contato['tipo'] === 'chatbot';
+                        $chatbotClass = $isChatbot ? ' chatbot' : '';
+                        ?>
                         <a href="chat.php?contato=<?php echo $contato['id']; ?>" 
-                           class="contact-item <?php echo $contatoSelecionadoId == $contato['id'] ? 'active' : ''; ?>">
-                            <?php if ($contato['foto_perfil'] && file_exists(UPLOAD_PATH . 'fotos/' . $contato['foto_perfil'])): ?>
+                           class="contact-item<?php echo $chatbotClass; ?><?php echo $contatoSelecionadoId == $contato['id'] ? ' active' : ''; ?>">
+                            <?php if ($isChatbot): ?>
+                                <div class="contact-avatar">
+                                    🤖
+                                </div>
+                            <?php elseif ($contato['foto_perfil'] && file_exists(UPLOAD_PATH . 'fotos/' . $contato['foto_perfil'])): ?>
                                 <img src="uploads/fotos/<?php echo htmlspecialchars($contato['foto_perfil']); ?>" 
                                      alt="" class="contact-avatar">
                             <?php else: ?>
@@ -516,13 +604,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 </div>
                 
                 <div class="chat-input-area">
-                    <form method="POST" class="chat-input-form" onsubmit="return validarMensagem()">
+                    <form method="POST" class="chat-input-form" onsubmit="return handleFormSubmit(event)" id="chatForm">
                         <input type="hidden" name="action" value="send">
-                        <input type="hidden" name="destinatario_id" value="<?php echo $contatoSelecionado['id']; ?>">
+                        <input type="hidden" name="destinatario_id" id="destinatarioId" value="<?php echo $contatoSelecionado['id']; ?>">
+                        <input type="hidden" id="isChatbot" value="<?php echo (isset($contatoSelecionado['tipo']) && $contatoSelecionado['tipo'] === 'chatbot') ? '1' : '0'; ?>">
                         <textarea name="mensagem" id="mensagemInput" rows="1" 
                                   placeholder="Digite sua mensagem..." 
                                   onkeydown="handleKeyPress(event)"></textarea>
-                        <button type="submit" class="btn-send">Enviar</button>
+                        <button type="submit" class="btn-send" id="btnSend">Enviar</button>
                     </form>
                 </div>
             <?php else: ?>
@@ -547,6 +636,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         // Scroll ao carregar
         window.addEventListener('load', scrollToBottom);
         
+        // Mostrar indicador "digitando..."
+        function showTypingIndicator() {
+            const chatMessages = document.getElementById('chatMessages');
+            if (!chatMessages) return;
+            
+            // Remover indicador existente se houver
+            hideTypingIndicator();
+            
+            const indicator = document.createElement('div');
+            indicator.id = 'typing-indicator';
+            indicator.className = 'message received';
+            indicator.innerHTML = `
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    <div class="message-bubble typing">
+                        <span></span><span></span><span></span>
+                    </div>
+                </div>
+            `;
+            chatMessages.appendChild(indicator);
+            scrollToBottom();
+        }
+        
+        // Esconder indicador "digitando..."
+        function hideTypingIndicator() {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) {
+                indicator.remove();
+            }
+        }
+        
         // Validar mensagem antes de enviar
         function validarMensagem() {
             const mensagem = document.getElementById('mensagemInput').value.trim();
@@ -554,14 +674,160 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 alert('Por favor, digite uma mensagem.');
                 return false;
             }
+            if (mensagem.length > 2000) {
+                alert('Mensagem muito longa. Limite: 2000 caracteres.');
+                return false;
+            }
             return true;
+        }
+        
+        // Lidar com submit do formulário
+        function handleFormSubmit(event) {
+            if (!validarMensagem()) {
+                event.preventDefault();
+                return false;
+            }
+            
+            const isChatbot = document.getElementById('isChatbot').value === '1';
+            
+            if (isChatbot) {
+                event.preventDefault();
+                enviarMensagemChatbot();
+                return false;
+            }
+            
+            return true; // Envio normal para humanos
+        }
+        
+        // Enviar mensagem para chatbot via AJAX
+        function enviarMensagemChatbot() {
+            const mensagemInput = document.getElementById('mensagemInput');
+            const destinatarioId = document.getElementById('destinatarioId').value;
+            const mensagem = mensagemInput.value.trim();
+            const btnSend = document.getElementById('btnSend');
+            
+            // Desabilitar input e botão
+            mensagemInput.disabled = true;
+            btnSend.disabled = true;
+            btnSend.textContent = 'Enviando...';
+            
+            // Adicionar mensagem do usuário imediatamente
+            adicionarMensagemUsuario(mensagem);
+            
+            // Limpar input
+            mensagemInput.value = '';
+            mensagemInput.style.height = 'auto';
+            
+            // Mostrar indicador "digitando..."
+            showTypingIndicator();
+            
+            // Enviar via AJAX
+            const formData = new FormData();
+            formData.append('action', 'send_message');
+            formData.append('destinatario_id', destinatarioId);
+            formData.append('mensagem', mensagem);
+            
+            fetch('api/chat_ajax.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideTypingIndicator();
+                
+                if (data.success) {
+                    // Adicionar resposta do chatbot
+                    adicionarMensagemChatbot(data.botMessage.mensagem, data.botMessage.enviado_em);
+                } else {
+                    alert('Erro: ' + (data.error || 'Não foi possível enviar a mensagem'));
+                    // Remover mensagem do usuário em caso de erro
+                    const lastUserMsg = document.querySelector('.message.sent:last-of-type');
+                    if (lastUserMsg) lastUserMsg.remove();
+                }
+            })
+            .catch(error => {
+                hideTypingIndicator();
+                console.error('Erro:', error);
+                alert('Erro de conexão. Por favor, tente novamente.');
+                // Remover mensagem do usuário em caso de erro
+                const lastUserMsg = document.querySelector('.message.sent:last-of-type');
+                if (lastUserMsg) lastUserMsg.remove();
+            })
+            .finally(() => {
+                // Reabilitar input e botão
+                mensagemInput.disabled = false;
+                btnSend.disabled = false;
+                btnSend.textContent = 'Enviar';
+                mensagemInput.focus();
+            });
+        }
+        
+        // Adicionar mensagem do usuário ao chat
+        function adicionarMensagemUsuario(mensagem) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message sent';
+            
+            const now = new Date();
+            const timeStr = now.toLocaleString('pt-BR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            
+            messageDiv.innerHTML = `
+                <div class="message-avatar"><?php echo strtoupper(substr(getUserName(), 0, 1)); ?></div>
+                <div class="message-content">
+                    <div class="message-bubble">${escapeHtml(mensagem).replace(/\n/g, '<br>')}</div>
+                    <div class="message-time">${timeStr}</div>
+                </div>
+            `;
+            
+            chatMessages.appendChild(messageDiv);
+            scrollToBottom();
+        }
+        
+        // Adicionar mensagem do chatbot ao chat
+        function adicionarMensagemChatbot(mensagem, timestamp) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message received';
+            
+            const date = new Date(timestamp);
+            const timeStr = date.toLocaleString('pt-BR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            
+            messageDiv.innerHTML = `
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                    <div class="message-bubble">${mensagem}</div>
+                    <div class="message-time">${timeStr}</div>
+                </div>
+            `;
+            
+            chatMessages.appendChild(messageDiv);
+            scrollToBottom();
+        }
+        
+        // Escapar HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
         }
         
         // Enviar com Enter (Shift+Enter para nova linha)
         function handleKeyPress(event) {
             if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault();
-                event.target.form.submit();
+                document.getElementById('chatForm').dispatchEvent(new Event('submit'));
             }
         }
         

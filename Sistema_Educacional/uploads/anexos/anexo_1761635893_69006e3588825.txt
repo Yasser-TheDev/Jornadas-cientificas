@@ -1,0 +1,169 @@
+Aqui está a lista completa de siglas e termos técnicos do relatório:
+
+## SIGLAS E ACRÓNIMOS
+
+**Siglas Institucionais:**
+- **INCM** - Instituto Nacional das Comunicações de Moçambique
+- **DGSI** - Departamento de Gestão de Sistemas de Informação
+- **PCA** - Presidente do Conselho de Administração
+- **CA** - Conselho de Administração
+- **ASMS** - Sistema de Gestão de Espectro (sistema usado no Departamento de Espectro)
+
+**Siglas Técnicas de Desenvolvimento:**
+- **API** - Application Programming Interface (Interface de Programação de Aplicações)
+- **REST** - Representational State Transfer (estilo de arquitectura para web services)
+- **HTTP** - Hypertext Transfer Protocol (Protocolo de Transferência de Hipertexto)
+- **CRUD** - Create, Read, Update, Delete (Criar, Ler, Actualizar, Apagar)
+- **JSON** - JavaScript Object Notation (formato de intercâmbio de dados)
+- **JPA** - Java Persistence API (Interface de Persistência Java)
+- **ORM** - Object-Relational Mapping (Mapeamento Objeto-Relacional)
+- **JWT** - JSON Web Tokens (tokens para autenticação)
+- **CLI** - Command Line Interface (Interface de Linha de Comandos)
+- **npm** - Node Package Manager (Gestor de Pacotes Node)
+- **JDK** - Java Development Kit (Kit de Desenvolvimento Java)
+- **IDE** - Integrated Development Environment (Ambiente de Desenvolvimento Integrado)
+- **SQL** - Structured Query Language (Linguagem de Consulta Estruturada)
+
+**Siglas de Segurança:**
+- **CORS** - Cross-Origin Resource Sharing (Partilha de Recursos entre Origens)
+- **CSRF** - Cross-Site Request Forgery (Falsificação de Requisição entre Sites)
+- **XSS** - Cross-Site Scripting (Scripts entre Sites)
+- **SGSI** - Sistema de Gestão de Segurança da Informação
+- **ISO/IEC** - International Organization for Standardization / International Electrotechnical Commission
+
+**Siglas de Gestão de TI:**
+- **TI** - Tecnologias de Informação
+- **TIC** - Tecnologias de Informação e Comunicação
+- **ITIL** - Information Technology Infrastructure Library (biblioteca de boas práticas)
+- **SLA** - Service Level Agreement (Acordo de Nível de Serviço)
+- **FAQ** - Frequently Asked Questions (Perguntas Frequentes)
+- **DevOps** - Development and Operations (Desenvolvimento e Operações)
+- **CI/CD** - Continuous Integration/Continuous Deployment (Integração/Implementação Contínua)
+
+**Siglas de Tecnologias:**
+- **HTML** - HyperText Markup Language (Linguagem de Marcação de Hipertexto)
+- **CSS** - Cascading Style Sheets (Folhas de Estilo em Cascata)
+- **UI** - User Interface (Interface de Utilizador)
+- **SPA** - Single Page Application (Aplicação de Página Única)
+- **CSV** - Comma-Separated Values (Valores Separados por Vírgulas)
+- **URL** - Uniform Resource Locator (Localizador Uniforme de Recursos)
+
+**Outras Siglas:**
+- **ACID** - Atomicity, Consistency, Isolation, Durability (Atomicidade, Consistência, Isolamento, Durabilidade)
+- **RAM** - Random Access Memory (Memória de Acesso Aleatório)
+- **AWS** - Amazon Web Services
+- **v17** - versão 17
+
+---
+
+## GLOSSÁRIO DE TERMOS TÉCNICOS
+
+**Termos de Desenvolvimento Web:**
+
+- **Frontend** - Parte visual de um sistema que o utilizador vê e interage (interface, botões, formulários)
+- **Backend** - Parte invisível do sistema que processa dados, regras de negócio e comunica com a base de dados
+- **Framework** - Conjunto de ferramentas e bibliotecas que facilita o desenvolvimento de software
+- **Componente** - Bloco reutilizável de código que representa parte da interface (ex: botão, formulário, tabela)
+- **Rota** - Caminho/endereço que leva a diferentes páginas dentro da aplicação
+- **Serviço** - Código que executa tarefas específicas e pode ser usado em várias partes do sistema
+- **Endpoint** - Ponto de acesso específico numa API (ex: /api/assets para aceder ativos)
+- **Requisição/Request** - Pedido que o frontend faz ao backend para obter ou enviar dados
+- **Resposta/Response** - Dados que o backend envia de volta ao frontend após processar uma requisição
+
+**Termos de Base de Dados:**
+
+- **Base de dados** - Sistema organizado para armazenar informações de forma estruturada
+- **PostgreSQL** - Sistema de gestão de base de dados (como um armário digital muito organizado)
+- **Tabela** - Estrutura que organiza dados em linhas e colunas (como uma folha de Excel)
+- **Entidade** - Representação de um objecto do mundo real na base de dados (ex: Ativo, Utilizador)
+- **Repositório** - Camada de código responsável por aceder e manipular dados na base de dados
+- **Migração** - Processo de actualizar a estrutura da base de dados
+- **Persistência** - Guardar dados de forma permanente na base de dados
+
+**Termos de Segurança:**
+
+- **Autenticação** - Verificar a identidade do utilizador (confirmar quem é através de login/senha)
+- **Autorização** - Verificar se o utilizador tem permissão para fazer determinada acção
+- **Token** - Código único e temporário que identifica um utilizador autenticado
+- **Perfil de acesso** - Conjunto de permissões atribuídas a um tipo de utilizador
+- **Encriptação** - Transformar dados em código secreto para proteger informação
+
+**Termos de Controlo de Versão:**
+
+- **Git** - Sistema que regista todas as mudanças feitas no código ao longo do tempo
+- **GitHub** - Plataforma online para armazenar e partilhar código usando Git
+- **Branch** - Versão paralela do código onde se desenvolve novas funcionalidades
+- **Commit** - Guardar mudanças no código com uma descrição do que foi alterado
+- **Merge** - Juntar código de diferentes branches numa única versão
+- **Pull Request** - Pedido para que código novo seja revisto e integrado no projecto
+- **Clone** - Copiar um projecto do GitHub para o computador local
+
+**Termos de Arquitectura de Software:**
+
+- **Cliente-Servidor** - Modelo onde cliente (navegador) pede dados ao servidor (computador remoto)
+- **Arquitectura em camadas** - Organizar código em níveis separados (apresentação, lógica, dados)
+- **Integração** - Fazer diferentes partes do sistema funcionarem juntas
+- **Deployment** - Processo de colocar o sistema em produção (disponível para uso)
+- **Escalabilidade** - Capacidade do sistema crescer e atender mais utilizadores
+
+**Termos de Programação:**
+
+- **Variável** - Espaço na memória para guardar informação temporária
+- **Função/Método** - Bloco de código que executa uma tarefa específica
+- **Classe** - Modelo/molde para criar objectos com características similares
+- **Objecto** - Instância de uma classe com dados específicos
+- **Biblioteca** - Conjunto de código pronto para usar que facilita tarefas comuns
+- **Dependência** - Biblioteca ou código externo que o projecto precisa para funcionar
+- **Validação** - Verificar se dados inseridos estão correctos antes de processar
+- **Debugging/Depuração** - Processo de encontrar e corrigir erros no código
+- **Código-fonte** - Texto escrito em linguagem de programação que forma o sistema
+
+**Termos de Interface:**
+
+- **Responsivo** - Interface que se adapta a diferentes tamanhos de ecrã (computador, tablet, telemóvel)
+- **Dashboard** - Painel com resumo visual de informações importantes
+- **Formulário** - Conjunto de campos onde utilizador insere dados
+- **Template** - Modelo visual reutilizável para páginas
+- **Material Design** - Guia de design visual criado pelo Google
+
+**Termos de Suporte Técnico (Helpdesk):**
+
+- **Helpdesk** - Serviço de apoio técnico aos utilizadores
+- **Ticket** - Registo de um problema ou solicitação de suporte
+- **Incidente** - Evento que causa interrupção ou redução de qualidade de serviço
+- **Diagnóstico** - Processo de identificar a causa de um problema
+- **Manutenção preventiva** - Acções para evitar problemas futuros
+- **Manutenção correctiva** - Reparar problemas que já ocorreram
+- **Driver** - Software que permite ao sistema operativo comunicar com hardware
+- **Toner** - Cartucho de tinta em pó para impressoras laser
+- **Conectividade** - Capacidade de ligar dispositivos entre si ou à internet
+
+**Termos de Processos:**
+
+- **Automação** - Fazer processos acontecerem automaticamente sem intervenção manual
+- **Script** - Pequeno programa que executa tarefas automatizadas
+- **Mockado/Mock** - Dados falsos usados para testes quando dados reais não estão disponíveis
+- **Refactoring** - Melhorar código existente sem mudar seu comportamento
+- **Documentação** - Texto que explica como o sistema funciona
+- **Prototipagem** - Criar versão inicial simples do sistema para testes
+
+**Termos de Metodologias:**
+
+- **Agile** - Metodologia de desenvolvimento flexível e iterativa
+- **Sprint** - Período curto (1-4 semanas) para desenvolver funcionalidades
+- **Code Review** - Revisão de código por outros programadores
+- **Boas práticas** - Formas recomendadas de fazer algo baseadas em experiência
+
+**Termos Gerais de TI:**
+
+- **Servidor** - Computador potente que fornece serviços a outros computadores
+- **Infraestrutura** - Conjunto de hardware, software e redes que suporta sistemas
+- **Sistema operativo** - Software base que gere o computador (Windows, Linux, macOS)
+- **Hardware** - Componentes físicos do computador
+- **Software** - Programas e aplicações
+- **Periférico** - Dispositivo conectado ao computador (impressora, scanner, rato)
+- **Rede** - Conexão entre computadores para partilha de dados
+- **Switch** - Equipamento que liga vários computadores numa rede local
+- **Router** - Equipamento que conecta redes diferentes (ex: rede local à internet)
+
+Esta lista cobre todos os termos técnicos e siglas usados no relatório! 📚
