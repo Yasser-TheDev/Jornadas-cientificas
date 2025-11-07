@@ -77,6 +77,61 @@ try {
                 throw new Exception('Mensagem muito longa');
             }
             
+            // Verificar tipo do destinatário
+            $stmt = $db->prepare("SELECT tipo FROM usuarios WHERE id = ?");
+            $stmt->execute([$destinatarioId]);
+            $destinatario = $stmt->fetch();
+            
+            if (!$destinatario) {
+                throw new Exception('Destinatário não encontrado');
+            }
+            
+            // Se destinatário é chatbot, processar com IA
+            if ($destinatario['tipo'] === 'chatbot') {
+                // Verificar se usuário é aluno
+                if (!isAluno()) {
+                    throw new Exception('Apenas alunos podem usar o chatbot');
+                }
+                
+                // Verificar API key configurada
+                if (!defined('GEMINI_API_KEY') || empty(GEMINI_API_KEY)) {
+                    throw new Exception('Chatbot não está configurado. Contate o administrador.');
+                }
+                
+                // Implementar rate limiting
+                $rateLimit = defined('CHATBOT_RATE_LIMIT') ? CHATBOT_RATE_LIMIT : 10;
+                $stmt = $db->prepare("
+                    SELECT COUNT(*) as total 
+                    FROM mensagens_chat 
+                    WHERE remetente_id = ? 
+                    AND destinatario_id = ?
+                    AND enviado_em > DATE_SUB(NOW(), INTERVAL 1 MINUTE)
+                ");
+                $stmt->execute([$userId, $destinatarioId]);
+                $count = $stmt->fetch()['total'];
+                
+                if ($count >= $rateLimit) {
+                    throw new Exception('Muitas mensagens enviadas. Por favor, aguarde um momento antes de tentar novamente.');
+                }
+                
+                // Processar com ChatbotService
+                require_once '../classes/ChatbotService.php';
+                $chatbot = new ChatbotService(GEMINI_API_KEY);
+                $result = $chatbot->processMessage($userId, $mensagem);
+                
+                if ($result['success']) {
+                    echo json_encode([
+                        'success' => true,
+                        'userMessage' => $result['userMessage'],
+                        'botMessage' => $result['botMessage']
+                    ]);
+                } else {
+                    throw new Exception($result['error']);
+                }
+                break;
+            }
+            
+            // Fluxo normal para mensagens entre humanos
             // Verificar se o usuário pode enviar mensagem para esse destinatário
             $stmt = $db->prepare("
                 SELECT COUNT(*) as pode_enviar

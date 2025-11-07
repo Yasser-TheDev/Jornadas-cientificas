@@ -14,6 +14,18 @@ define('SITE_URL', 'http://localhost/sistema-educacional');
 define('UPLOAD_PATH', __DIR__ . '/uploads/');
 define('MAX_UPLOAD_SIZE', 104857600); // 100MB em bytes
 
+// Configurações da API do Google Gemini
+define('GEMINI_API_KEY', 'AIzaSyDdywldxvT6gqE9DBCLSu8ptTJckRonXew');
+define('GEMINI_MODEL', 'gemini-2.5-flash'); // Modelo mais recente e estável
+define('GEMINI_TIMEOUT', 30); // segundos
+
+// Configurações do Chatbot
+define('CHATBOT_MAX_CONTEXT_SUBJECTS', 5); // Máximo de cadeiras no contexto
+define('CHATBOT_MAX_RECENT_LESSONS', 3); // Últimas aulas a incluir
+define('CHATBOT_MAX_RESPONSE_WORDS', 500); // Limite de palavras na resposta
+define('CHATBOT_RATE_LIMIT', 10); // Mensagens por minuto
+define('CHATBOT_USER_EMAIL', 'chatbot@sistema.edu'); // Email do usuário chatbot
+
 // Configurações de Sessão
 ini_set('session.cookie_httponly', 1);
 ini_set('session.use_only_cookies', 1);
