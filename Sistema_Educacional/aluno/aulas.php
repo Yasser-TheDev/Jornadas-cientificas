@@ -6,9 +6,22 @@ $db = Database::getInstance()->getConnection();
 $userId = getUserId();
 $themeColor = getThemeColor('aluno');
 
+// Buscar todas as cadeiras do aluno
+$stmt = $db->prepare("
+    SELECT DISTINCT c.id, c.nome, c.codigo
+    FROM cadeiras c
+    INNER JOIN matriculas m ON c.id = m.cadeira_id
+    WHERE m.aluno_id = ?
+    ORDER BY c.nome
+");
+$stmt->execute([$userId]);
+$todasCadeiras = $stmt->fetchAll();
+
 // Buscar cadeira selecionada
 $cadeiraId = isset($_GET['cadeira']) ? intval($_GET['cadeira']) : null;
 $aulaId = isset($_GET['aula']) ? intval($_GET['aula']) : null;
+$cadeira = null; // Inicializar variável
+$aulas = []; // Inicializar array de aulas
 
 // Verificar se aluno está matriculado
 if ($cadeiraId) {
@@ -718,10 +731,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     </nav>
     
     <?php if (!$cadeira): ?>
-        <div class="empty-state" style="padding: 100px 20px;">
-            <div class="empty-state-icon">📚</div>
-            <h3>Selecione uma Cadeira</h3>
-            <p>Volte e escolha uma cadeira para acessar as aulas</p>
+        <div class="container" style="max-width: 800px; margin: 50px auto; padding: 20px;">
+            <div style="background: white; padding: 40px; border-radius: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                <div class="empty-state-icon" style="font-size: 80px; text-align: center; margin-bottom: 20px;">📚</div>
+                <h2 style="text-align: center; color: #2c3e50; margin-bottom: 10px;">Selecione uma Cadeira</h2>
+                <p style="text-align: center; color: #7f8c8d; margin-bottom: 30px;">Escolha uma cadeira para acessar as aulas</p>
+                
+                <?php if (count($todasCadeiras) > 0): ?>
+                    <form method="GET" style="max-width: 500px; margin: 0 auto;">
+                        <div style="margin-bottom: 20px;">
+                            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #2c3e50;">
+                                Cadeira:
+                            </label>
+                            <select name="cadeira" required 
+                                    style="width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 15px; background: white;">
+                                <option value="">-- Selecione uma cadeira --</option>
+                                <?php foreach ($todasCadeiras as $cad): ?>
+                                    <option value="<?php echo $cad['id']; ?>">
+                                        <?php echo htmlspecialchars($cad['nome']); ?> (<?php echo htmlspecialchars($cad['codigo']); ?>)
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <button type="submit" 
+                                style="width: 100%; padding: 14px; background: <?php echo $themeColor; ?>; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s;">
+                            Acessar Aulas
+                        </button>
+                    </form>
+                <?php else: ?>
+                    <p style="text-align: center; color: #e74c3c; margin-top: 20px;">
+                        Você não está matriculado em nenhuma cadeira.
+                    </p>
+                <?php endif; ?>
+            </div>
         </div>
     <?php else: ?>
         <div class="content-wrapper">
